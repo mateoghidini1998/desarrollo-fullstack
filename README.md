@@ -290,7 +290,3 @@ curl -X POST http://localhost:3000/api/v1/orders \
 
 - **customer**: Usuario estándar, puede comprar productos
 - **admin**: Administrador, acceso completo al sistema
-
-## Licencia
-
-ISC
