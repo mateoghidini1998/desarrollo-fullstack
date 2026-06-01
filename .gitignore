@@ -30,3 +30,14 @@ coverage/
 
 # Posman collection
 PC-Components-Ecommerce-API.postman_collection.json
+
+# Claude Code & GitHub Spec Kit
+.claude/
+.specify/
+CLAUDE.md
+
+# Next.js frontend
+frontend/.next/
+frontend/out/
+frontend/node_modules/
+frontend/.env.local
