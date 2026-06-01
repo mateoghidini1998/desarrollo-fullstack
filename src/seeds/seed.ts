@@ -8,6 +8,118 @@ import { Order, OrderStatus, PaymentStatus } from '../entities/order.entity';
 import { OrderItem } from '../entities/order-item.entity';
 import { slugify } from '../utils/helpers';
 
+const BASE = 'https://images.unsplash.com/photo-';
+const Q = '?w=600&h=600&fit=crop&auto=format&q=80';
+const u = (id: string) => `${BASE}${id}${Q}`;
+
+// Curated, verified Unsplash images per category (cycling pool)
+const CATEGORY_IMAGES: Record<string, string[]> = {
+  'Procesadores': [
+    u('1591799264318-7e6ef8ddb7ea'), // AMD Ryzen 7 CPU on socket
+    u('1518770660439-4636190af475'), // PCB / motherboard closeup
+  ],
+  'Tarjetas Gráficas': [
+    u('1591488320449-011701bb6704'), // Two NVIDIA RTX cards
+    u('1587202372775-e229f172b9d7'), // Blue RGB PC case interior (GPU visible)
+  ],
+  'Placas Base': [
+    u('1518770660439-4636190af475'), // Motherboard PCB closeup
+    u('1597872200969-2b65d56bd16b'), // RGB build showing ASUS/Gigabyte board
+  ],
+  'Memoria RAM': [
+    u('1597872200969-2b65d56bd16b'), // RGB build (RAM sticks visible)
+    u('1518770660439-4636190af475'), // PCB closeup
+  ],
+  'Almacenamiento SSD': [
+    u('1518770660439-4636190af475'), // PCB chips (NVMe chip level)
+    u('1591799264318-7e6ef8ddb7ea'), // Tech hardware
+  ],
+  'Almacenamiento HDD': [
+    u('1518770660439-4636190af475'), // PCB / hardware
+    u('1591799264318-7e6ef8ddb7ea'), // Tech hardware
+  ],
+  'Fuentes de Poder': [
+    u('1587202372775-e229f172b9d7'), // PC case internals (PSU area)
+    u('1518770660439-4636190af475'), // PCB / hardware
+  ],
+  'Gabinetes': [
+    u('1587202372775-e229f172b9d7'), // Blue RGB full tower PC case
+    u('1597872200969-2b65d56bd16b'), // RGB PC build open case
+  ],
+  'Refrigeración': [
+    u('1597872200969-2b65d56bd16b'), // Corsair AIO + RGB fans build
+    u('1587202372775-e229f172b9d7'), // Case fans (blue RGB)
+  ],
+  'Periféricos': [
+    u('1527814050087-3793815479db'), // Logitech G gaming mouse
+    u('1505740420928-5e560c06d30e'), // Black headphones
+    u('1541140532154-b024d705b90a'), // White keyboard
+    u('1544652478-6653e09f18a2'),    // ASUS gaming setup (monitor+keyboard)
+  ],
+  'Monitores': [
+    u('1593640495253-23196b27a87f'), // Alienware curved 34" + RGB keyboard
+    u('1544652478-6653e09f18a2'),    // ASUS gaming monitor setup
+  ],
+};
+
+// Product-name → specific image overrides for well-known products
+const PRODUCT_IMAGE_OVERRIDES: Record<string, string> = {
+  'AMD Ryzen 9 7950X':           u('1591799264318-7e6ef8ddb7ea'),
+  'AMD Ryzen 7 7800X3D':         u('1591799264318-7e6ef8ddb7ea'),
+  'AMD Ryzen 5 7600X':           u('1591799264318-7e6ef8ddb7ea'),
+  'AMD Ryzen 9 7900X':           u('1591799264318-7e6ef8ddb7ea'),
+  'Intel Core i9-14900K':        u('1518770660439-4636190af475'),
+  'Intel Core i7-14700K':        u('1518770660439-4636190af475'),
+  'Intel Core i5-14600K':        u('1518770660439-4636190af475'),
+  'Intel Core i9-13900K':        u('1518770660439-4636190af475'),
+  'Intel Core i5-13400F':        u('1518770660439-4636190af475'),
+  'NVIDIA GeForce RTX 4090':     u('1591488320449-011701bb6704'),
+  'NVIDIA GeForce RTX 4080 Super': u('1591488320449-011701bb6704'),
+  'NVIDIA GeForce RTX 4080':     u('1591488320449-011701bb6704'),
+  'NVIDIA GeForce RTX 4070 Ti':  u('1591488320449-011701bb6704'),
+  'NVIDIA GeForce RTX 4070':     u('1591488320449-011701bb6704'),
+  'NVIDIA GeForce RTX 4060 Ti':  u('1591488320449-011701bb6704'),
+  'AMD Radeon RX 7900 XTX':      u('1591488320449-011701bb6704'),
+  'AMD Radeon RX 7800 XT':       u('1591488320449-011701bb6704'),
+  'AMD Radeon RX 7600':          u('1591488320449-011701bb6704'),
+  'Noctua NH-D15':               u('1597872200969-2b65d56bd16b'),
+  'Corsair iCUE H150i Elite':    u('1597872200969-2b65d56bd16b'),
+  'NZXT Kraken X73':             u('1597872200969-2b65d56bd16b'),
+  'Arctic Liquid Freezer II 360': u('1597872200969-2b65d56bd16b'),
+  'NZXT H7 Flow':                u('1587202372775-e229f172b9d7'),
+  'Corsair 4000D Airflow':       u('1587202372775-e229f172b9d7'),
+  'Fractal Design Meshify 2':    u('1587202372775-e229f172b9d7'),
+  'Lian Li O11 Dynamic EVO':     u('1587202372775-e229f172b9d7'),
+  'Corsair 5000D Airflow':       u('1587202372775-e229f172b9d7'),
+  'Logitech G Pro X Superlight': u('1527814050087-3793815479db'),
+  'Razer DeathAdder V3':         u('1527814050087-3793815479db'),
+  'SteelSeries Aerox 5 Wireless': u('1527814050087-3793815479db'),
+  'SteelSeries Apex Pro':        u('1541140532154-b024d705b90a'),
+  'HyperX Alloy Origins':        u('1541140532154-b024d705b90a'),
+  'Corsair K100 RGB':            u('1541140532154-b024d705b90a'),
+  'Logitech G915 TKL':           u('1541140532154-b024d705b90a'),
+  'Razer BlackWidow V4':         u('1541140532154-b024d705b90a'),
+  'ASUS ROG Swift PG27AQN 27" 360Hz': u('1593640495253-23196b27a87f'),
+  'LG 27GP950-B 27" 4K 144Hz':   u('1593640495253-23196b27a87f'),
+  'Samsung Odyssey G7 32" 240Hz': u('1593640495253-23196b27a87f'),
+  'Dell Alienware AW3423DW 34" OLED': u('1593640495253-23196b27a87f'),
+  'BenQ ZOWIE XL2546K 24.5" 240Hz': u('1593640495253-23196b27a87f'),
+  'Acer Predator X27 27" 4K':    u('1544652478-6653e09f18a2'),
+  'LG UltraGear 45GR95QE 45" OLED': u('1544652478-6653e09f18a2'),
+};
+
+function getProductImages(productName: string, categoryName: string): { imageUrl: string, images: string[] } {
+  const override = PRODUCT_IMAGE_OVERRIDES[productName];
+  const pool = CATEGORY_IMAGES[categoryName] ?? [u('1518770660439-4636190af475')];
+
+  const primary = override ?? pool[0];
+  // Fill gallery with other images from the pool (no duplicates if possible)
+  const gallery = [...pool, ...pool].filter(img => img !== primary).slice(0, 3);
+  if (gallery.length < 3) gallery.push(primary);
+
+  return { imageUrl: primary, images: gallery.slice(0, 3) };
+}
+
 const PC_CATEGORIES = [
   { name: 'Procesadores', description: 'CPUs Intel y AMD para todo tipo de configuraciones' },
   { name: 'Tarjetas Gráficas', description: 'GPUs NVIDIA y AMD para gaming y workstations' },
@@ -199,11 +311,22 @@ const PRODUCT_TEMPLATES: Record<string, { names: string[], specs: () => Record<s
 };
 
 async function seed() {
+  const force = process.argv.includes('--force');
+
   console.log('🌱 Iniciando seeding...\n');
 
   try {
     await AppDataSource.initialize();
     console.log('✅ Conexión a base de datos establecida\n');
+
+    // Guard: abort if data exists and --force was not passed
+    const existingProducts = await AppDataSource.getRepository(Product).count();
+    if (existingProducts > 0 && !force) {
+      console.log(`⚠️  La base de datos ya tiene ${existingProducts} productos.`);
+      console.log('   Para resetear todos los datos corré: npx ts-node src/seeds/seed.ts --force');
+      console.log('   ⚡ Seed abortado — no se modificó ningún dato.');
+      return;
+    }
 
     // Limpiar tablas existentes (en orden por foreign keys)
     console.log('🧹 Limpiando tablas existentes...');
@@ -257,7 +380,7 @@ async function seed() {
         name: cat.name,
         slug: slugify(cat.name),
         description: cat.description,
-        imageUrl: faker.image.urlPicsumPhotos({ width: 400, height: 300 }),
+        imageUrl: (CATEGORY_IMAGES[cat.name] ?? [u('1518770660439-4636190af475')])[0],
         isActive: true,
       });
       await categoryRepository.save(category);
@@ -279,6 +402,7 @@ async function seed() {
           const price = faker.number.float({ min: 50, max: 2500, fractionDigits: 2 });
           const hasDiscount = faker.datatype.boolean({ probability: 0.3 });
           
+          const { imageUrl: productImageUrl, images: productImages } = getProductImages(productName, category.name);
           const product = productRepository.create({
             name: productName,
             slug: slugify(productName),
@@ -288,12 +412,8 @@ async function seed() {
             stock: faker.number.int({ min: 0, max: 100 }),
             sku: faker.string.alphanumeric(8).toUpperCase(),
             brand: faker.helpers.arrayElement(brands),
-            imageUrl: faker.image.urlPicsumPhotos({ width: 600, height: 600 }),
-            images: [
-              faker.image.urlPicsumPhotos({ width: 600, height: 600 }),
-              faker.image.urlPicsumPhotos({ width: 600, height: 600 }),
-              faker.image.urlPicsumPhotos({ width: 600, height: 600 }),
-            ],
+            imageUrl: productImageUrl,
+            images: productImages,
             specifications: template.specs(),
             categoryId: category.id,
             isActive: true,

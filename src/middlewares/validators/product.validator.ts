@@ -91,7 +91,7 @@ export const updateProductValidator = [
     .withMessage('El precio debe ser un número positivo'),
 
   body('salePrice')
-    .optional()
+    .optional({ values: 'null' })
     .isFloat({ min: 0 })
     .withMessage('El precio de oferta debe ser un número positivo'),
 
@@ -101,7 +101,7 @@ export const updateProductValidator = [
     .withMessage('El stock debe ser un número entero positivo'),
 
   body('categoryId')
-    .optional()
+    .optional({ values: 'null' })
     .isUUID()
     .withMessage('ID de categoría inválido'),
 
